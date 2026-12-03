@@ -115,7 +115,7 @@ fun PinataConnectionScreen(store: PinataCredentialStore) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Pinata connection", style = MaterialTheme.typography.titleLarge)
-            Text("Use a dedicated, restricted API key from your own Pinata account. JUSU DRIVE does not use the JTT account key.")
+            Text("Use your own dedicated API key with file read and write permissions (org:files:read and org:files:write). JUSU DRIVE never uses the JTT account key.")
             OutlinedTextField(
                 value = token, onValueChange = { token = it },
                 modifier = Modifier.fillMaxWidth(),
