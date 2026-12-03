@@ -157,7 +157,7 @@ object PinataDriveApi {
         }
     }
 
-    fun listPrivateFiles(token: String): List<JSONObject> {
+    fun listCloudFiles(token: String): List<JSONObject> {
         val response = request("GET", $API_URL/files/public?limit=100, token)
         val files = JSONObject(response).getJSONObject("data").optJSONArray("files") ?: JSONArray()
         return (0 until files.length()).map { files.getJSONObject(it) }
