@@ -61,7 +61,7 @@ private fun JusuDriveApp() {
                 when (selected) {
                     "Settings" -> {
                         item { PinataConnectionScreen(pinataStore) }
-                        item { GatewaySettings() }
+                        item { GatewaySettings(onDomainChanged = { gatewayDomain = it }) }
                         item {
                             Text(
                                 "Direct mode: your own Pinata account connects straight to JUSU DRIVE. " +
