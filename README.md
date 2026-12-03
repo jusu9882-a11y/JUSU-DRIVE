@@ -1,26 +1,38 @@
 # JUSU DRIVE
 
-**JUSU TECH TEAM (JTT)** — native Android cloud storage powered by Pinata IPFS.
+**JUSU TECH TEAM (JTT)** — native Android cloud storage using Pinata IPFS.
 
 ## Architecture
-- Android: Kotlin, Jetpack Compose, Material 3.
-- Storage: direct Pinata V3 API connection using each user's own Pinata account and dedicated API key.
-- No JUSU-hosted backend is required for the selected direct-storage mode.
-- Credentials are encrypted at rest using AES-256-GCM and Android Keystore.
-- Private file encryption, metadata management, upload/download and optional Annex with Memory integration are being implemented in stages.
+- Native Android: Kotlin, Jetpack Compose, Material 3.
+- Direct Pinata V3 API connection using each user's own Pinata account and dedicated API key.
+- No JUSU-hosted backend is required for direct mode.
+- File contents are encrypted on-device with AES-256-GCM before upload.
+- Each file's random decryption key and the local file index are wrapped/encrypted with Android Keystore.
+- Uploads currently use Pinata's **public IPFS network for encrypted ciphertext** so the feature can work without Pinata Enterprise Private IPFS access.
+- A public IPFS CID can retrieve the encrypted bytes. The file name and plaintext are not uploaded, but CID/traffic metadata may be visible. Confidentiality depends on keeping the per-file key secret.
 
-## Important security notes
-- Never put JTT's Pinata JWT or a shared credential in Android code, Gradle properties, GitHub files, or an APK.
-- Users must create their own dedicated, restricted Pinata API key. The key remains a device-held credential and may be exposed if a device is compromised; revoke it if the device is lost.
-- Pinata advises against exposing API keys in front-end applications. BYO-key direct mode is a deliberate trade-off; it is not as secure as server-side signing.
-- Private files must be encrypted on-device before upload. Do not treat a CID as access control.
-- The Android app is not yet a production-ready cloud drive or installable release.
+## Security and limitations
+- Never put JTT's JWT or a shared credential in source code, Gradle files, GitHub, or an APK.
+- Users connect their own dedicated Pinata API key with org:files:read and org:files:write permissions.
+- Android Keystore protects credentials and file keys at rest, but cannot guarantee safety on a rooted or compromised device.
+- Local decryption keys currently exist only on the device that uploaded the file. Device migration, recovery, and secure sharing/key exchange are not implemented yet. Uninstalling/clearing app data can make files unrecoverable.
+- Pinata Private IPFS is a separate feature available on Enterprise plans; it can be added as an optional storage mode later.
+- The Android app is not yet a production-ready cloud-drive release.
 
-## Current implementation
-- Native Compose application shell.
-- Encrypted local storage for the user's Pinata credential.
-- Direct Pinata V3 API credential verification.
-- File upload/download, client-side file encryption, folder metadata, and DocumentsProvider integration remain future implementation work.
+## Implemented
+- Native Compose app shell and navigation.
+- Direct Pinata credential verification and encrypted credential storage.
+- AES-GCM client-side file encryption before upload.
+- Direct upload to Pinata IPFS.
+- Encrypted local file index and wrapped per-file keys.
+- Download and local decryption flow.
+- Pinata cloud listing (first page count).
+
+## Still to implement
+- Resumable uploads, background transfer queue, pagination, folders, rename/delete.
+- Secure cross-device key backup and sharing.
+- Annex with Memory (DocumentsProvider) integration.
+- Automated tests and a verified release APK.
 
 ## Development
 Open the android directory in Android Studio with JDK 17.
