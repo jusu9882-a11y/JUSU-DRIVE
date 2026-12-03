@@ -168,20 +168,15 @@ object PinataDriveApi {
         destination: Uri, resolver: ContentResolver
     ) {
         val domain = gatewayDomain.trim().removePrefix("https://").removePrefix("http://").trimEnd('/')
-        require(domain.isNotBlank() && !domain.contains("/") && !domain.contains("@")) {
-            "Enter your Pinata dedicated gateway domain (example: example.mypinata.cloud)."
-        }
         val gatewayHost = if (domain.isBlank()) "gateway.pinata.cloud" else domain
         require(!gatewayHost.contains("/") && !gatewayHost.contains("@")) { "Invalid gateway domain." }
         val downloadUrl = "https://" + gatewayHost + "/ipfs/" + file.cid
         val connection = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000; readTimeout = 120_000
         }
-            connectTimeout = 20_000; readTimeout = 120_000
-        }
         try {
             val status = connection.responseCode
-            if (status !in 200..299) error("Private file download failed (HTTP $status).")
+            if (status !in 200..299) error("File download failed (HTTP $status).")
             val encryptedInput = BufferedInputStream(connection.inputStream)
             val iv = ByteArray(12)
             var offset = 0
