@@ -80,7 +80,7 @@ fun DriveFilesScreen(credentialStore: PinataCredentialStore, vault: DriveVault, 
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("My Drive", style = MaterialTheme.typography.headlineSmall)
-        Text("Private Pinata storage. Files are encrypted on this device before upload.")
+        Text("Encrypted Pinata storage. Files are encrypted on this device before upload; public IPFS stores ciphertext.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { uploadLauncher.launch(arrayOf("*/*")) }, enabled = !busy) {
                 Text("Upload file")
@@ -92,7 +92,7 @@ fun DriveFilesScreen(credentialStore: PinataCredentialStore, vault: DriveVault, 
                     thread(name = "jusu-drive-list") {
                         val result = runCatching {
                             val token = credentialStore.read() ?: error("Connect Pinata in Settings first.")
-                            PinataDriveApi.listPrivateFiles(token).size
+                            PinataDriveApi.listCloudFiles(token).size
                         }
                         mainHandler.post {
                             busy = false
@@ -108,7 +108,7 @@ fun DriveFilesScreen(credentialStore: PinataCredentialStore, vault: DriveVault, 
         }
         if (busy) Text("Working…", color = MaterialTheme.colorScheme.primary)
         Text(status, style = MaterialTheme.typography.bodySmall)
-        remoteCount?.let { Text("Remote private files (first page): " + it, style = MaterialTheme.typography.labelMedium) }
+        remoteCount?.let { Text("Remote encrypted files (first page): " + it, style = MaterialTheme.typography.labelMedium) }
         Text("Available on this device", style = MaterialTheme.typography.titleMedium)
         if (files.isEmpty()) {
             Card(Modifier.fillMaxWidth()) {
@@ -147,7 +147,7 @@ fun GatewaySettings(onDomainChanged: (String) -> Unit = {}) {
     val prefs = remember(context) { context.getSharedPreferences("jusu_drive_settings", android.content.Context.MODE_PRIVATE) }
     var domain by remember { mutableStateOf(prefs.getString("gateway_domain", "") ?: "") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Private gateway", style = MaterialTheme.typography.titleMedium)
+        Text("IPFS gateway (optional)", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = domain,
             onValueChange = {
@@ -161,7 +161,7 @@ fun GatewaySettings(onDomainChanged: (String) -> Unit = {}) {
             singleLine = true
         )
         Text(
-            "Required for downloading private Pinata files. Enter the dedicated gateway domain from your Pinata account.",
+            "Optional: enter your dedicated gateway domain. Otherwise JUSU DRIVE uses the public Pinata gateway.",
             style = MaterialTheme.typography.bodySmall
         )
     }
