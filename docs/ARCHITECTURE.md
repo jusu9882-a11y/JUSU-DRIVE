@@ -1,25 +1,27 @@
 # JUSU DRIVE architecture
 
 ## Product architecture
-JUSU DRIVE is a native Android application. It does not require a JUSU-hosted backend for its direct-storage mode. Each user connects their own Pinata account and uses a dedicated, restricted Pinata API key.
+JUSU DRIVE is a native Android application. Direct mode connects each user to their own Pinata account. No JUSU-hosted backend is required.
 
 ## Direct Pinata flow
-1. The user creates a dedicated API key in their own Pinata account.
+1. The user creates a dedicated Pinata API key with file read and write permissions.
 2. The Android app verifies access against the Pinata V3 Files API.
-3. The app encrypts the credential using AES-256-GCM with a non-exportable Android Keystore key. Only ciphertext is persisted in app-private preferences.
-4. The app communicates directly with Pinata over HTTPS using the user's credential.
-5. Private files must be encrypted on-device before upload. File names and metadata should avoid revealing sensitive information.
+3. The app encrypts each selected file locally using a fresh random AES-256-GCM key.
+4. The encrypted bytes are uploaded directly to Pinata. The original filename and MIME type are kept in the encrypted local index; a random remote object name is used.
+5. The per-file key is wrapped using a non-exportable Android Keystore key. The local file index is also encrypted before persistence.
+6. Downloads retrieve the ciphertext from an IPFS gateway and authenticate/decrypt it locally.
 
-## Security boundaries and limitations
+## Network visibility
+The current implementation uploads ciphertext to Pinata's **public IPFS network**. This is intentional for compatibility with standard Pinata accounts: Pinata Private IPFS is listed as an Enterprise feature. Public-network CIDs and encrypted bytes may be visible to anyone who obtains the CID, but the file contents remain encrypted if the per-file key is kept secret. This does not hide traffic metadata or CID existence. A future Enterprise option can use Pinata Private IPFS and signed access links.
+
+## Security boundaries
 - Never embed JTT's Pinata JWT or any shared credential in the APK, source code, Gradle configuration, CI artifacts, or documentation.
-- A user-provided API key stored on a device is safer than a shared application key, but cannot be guaranteed safe on a rooted, debug-compromised, or otherwise compromised device. Users should create a dedicated key with the minimum required permissions and revoke it if the device is lost.
-- Pinata cautions that its API is not designed for front-end use because API keys can be exposed. Direct BYO-key mode is an explicit product trade-off, not equivalent to server-side signing.
-- Do not upload private plaintext. Client-side encryption and key recovery must be implemented and tested before private file uploads are enabled.
-- IPFS CIDs are content identifiers, not access-control permissions. Use Pinata's private network and authenticated retrieval for private content.
-- Pinata account quotas, billing, rate limits, and storage ownership belong to each connected user.
+- A user-provided API key stored on a device may still be exposed on a rooted or compromised device. Use a dedicated restricted key and revoke it if the device is lost.
+- The app currently stores decryption keys only in the local Android Keystore-protected vault. If app data is removed or the device is lost, the files cannot currently be decrypted elsewhere. Encrypted backup/recovery and key exchange are required before cross-device sync or sharing.
+- Do not upload private plaintext. IPFS CIDs are identifiers, not access-control permissions.
 
 ## Annex with Memory
-Optional, OFF by default. Android DocumentsProvider exposes cloud documents to compatible Storage Access Framework pickers. It does not physically merge IPFS with flash storage or increase RAM.
+Optional, OFF by default. Android DocumentsProvider can expose cloud documents to compatible Storage Access Framework pickers. It does not physically merge IPFS with flash storage or increase RAM.
 
 ## Backend status
-The backend directory is retained as an inactive prototype/reference. The Android direct-storage path must not depend on it. No backend deployment is required for the selected BYO-Pinata architecture.
+The backend directory is retained as an inactive prototype/reference. The Android direct-storage path does not depend on it. No backend deployment is required.
