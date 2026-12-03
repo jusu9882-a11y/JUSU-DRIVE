@@ -165,7 +165,7 @@ object PinataDriveApi {
 
     fun downloadAndDecrypt(
         file: DriveFile, token: String, gatewayDomain: String, vault: DriveVault,
-        destination: Uri, resolver: ContentResolver
+        destination: Uri, resolver: ContentResolver, cacheDir: File
     ) {
         val domain = gatewayDomain.trim().removePrefix("https://").removePrefix("http://").trimEnd('/')
         val gatewayHost = if (domain.isBlank()) "gateway.pinata.cloud" else domain
@@ -186,14 +186,20 @@ object PinataDriveApi {
                 offset += count
             }
             val key = vault.unwrapFileKey(file.wrappedKey)
+            val decryptedTemp = File.createTempFile("jusu-drive-plain-", ".tmp", cacheDir)
             try {
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.DECRYPT_MODE, javax.crypto.spec.SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
-                val destinationStream = resolver.openOutputStream(destination) ?: error("Cannot create destination file.")
+                // Finish GCM authentication into a temporary file before exposing any plaintext to the chosen destination.
                 CipherInputStream(encryptedInput, cipher).use { decrypted ->
-                    destinationStream.use { target -> decrypted.copyTo(target, 64 * 1024) }
+                    FileOutputStream(decryptedTemp).use { target -> decrypted.copyTo(target, 64 * 1024) }
                 }
-            } finally { key.fill(0) }
+                val destinationStream = resolver.openOutputStream(destination) ?: error("Cannot create destination file.")
+                destinationStream.use { target -> FileInputStream(decryptedTemp).use { it.copyTo(target, 64 * 1024) } }
+            } finally {
+                key.fill(0)
+                decryptedTemp.delete()
+            }
         } finally { connection.disconnect() }
     }
 
