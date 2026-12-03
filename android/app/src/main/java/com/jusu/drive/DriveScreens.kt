@@ -142,7 +142,7 @@ fun DriveFilesScreen(credentialStore: PinataCredentialStore, vault: DriveVault, 
 }
 
 @Composable
-fun GatewaySettings() {
+fun GatewaySettings(onDomainChanged: (String) -> Unit = {}) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("jusu_drive_settings", android.content.Context.MODE_PRIVATE) }
     var domain by remember { mutableStateOf(prefs.getString("gateway_domain", "") ?: "") }
@@ -152,6 +152,7 @@ fun GatewaySettings() {
             value = domain,
             onValueChange = {
                 domain = it
+                onDomainChanged(it.trim())
                 prefs.edit().putString("gateway_domain", it.trim()).apply()
             },
             modifier = Modifier.fillMaxWidth(),
