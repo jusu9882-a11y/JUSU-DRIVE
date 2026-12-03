@@ -35,7 +35,7 @@ function issueToken(userId: string): string {
     subject: userId,
     issuer: "jusu-drive-api",
     audience: "jusu-drive-app",
-    expiresIn: "15m"
+    expiresIn: 900
   });
 }
 
