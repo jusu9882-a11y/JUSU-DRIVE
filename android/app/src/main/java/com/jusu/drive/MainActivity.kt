@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -26,16 +25,21 @@ private fun JusuDriveApp() {
         var selected by remember { mutableStateOf("Home") }
         val context = LocalContext.current
         val pinataStore = remember(context) { PinataCredentialStore(context.applicationContext) }
+        val vault = remember(context) { DriveVault(context.applicationContext) }
+        val settings = remember(context) {
+            context.getSharedPreferences("jusu_drive_settings", android.content.Context.MODE_PRIVATE)
+        }
+        var gatewayDomain by remember {
+            mutableStateOf(settings.getString("gateway_domain", "") ?: "")
+        }
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text("JUSU DRIVE")
-                            Text("JUSU TECH TEAM", style = MaterialTheme.typography.labelSmall)
-                        }
+                TopAppBar(title = {
+                    Column {
+                        Text("JUSU DRIVE")
+                        Text("JUSU TECH TEAM", style = MaterialTheme.typography.labelSmall)
                     }
-                )
+                })
             },
             bottomBar = {
                 NavigationBar {
@@ -54,48 +58,52 @@ private fun JusuDriveApp() {
                 modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                item {
-                    Text(
-                        if (selected == "Home") "Your files, all in one place." else selected,
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                }
-                if (selected == "Settings") {
-                    item { PinataConnectionScreen(pinataStore) }
-                    item {
-                        Text(
-                            "Direct mode: your own Pinata account connects straight to JUSU DRIVE. " +
-                                "No JUSU-hosted server is required.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                } else {
-                    item {
-                        Card(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Cloud storage", style = MaterialTheme.typography.titleMedium)
-                                Text("Connect your Pinata account in Settings to enable cloud storage.")
-                                LinearProgressIndicator(progress = { 0f }, modifier = Modifier.fillMaxWidth())
-                                Text("Cloud files are not loaded yet", style = MaterialTheme.typography.labelSmall)
-                            }
+                when (selected) {
+                    "Settings" -> {
+                        item { PinataConnectionScreen(pinataStore) }
+                        item { GatewaySettings() }
+                        item {
+                            Text(
+                                "Direct mode: your own Pinata account connects straight to JUSU DRIVE. " +
+                                    "No JUSU-hosted server is required.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
-                    item { Text("Quick access", style = MaterialTheme.typography.titleMedium) }
-                    items(listOf("Documents", "Images", "Videos", "Audio", "Other files")) { name ->
-                        Card(Modifier.fillMaxWidth()) {
-                            Row(Modifier.fillMaxWidth().padding(16.dp)) {
-                                Text(name, modifier = Modifier.weight(1f))
-                                Text("›")
-                            }
+                    "My Drive" -> {
+                        item { DriveFilesScreen(pinataStore, vault, gatewayDomain) }
+                    }
+                    "Shared" -> {
+                        item { Text("Shared files", style = MaterialTheme.typography.headlineSmall) }
+                        item {
+                            Text("Sharing and recipient key exchange are not implemented yet.")
                         }
                     }
-                    item {
-                        Text(
-                            "Cloud listing and encrypted file transfers are still under development.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    else -> {
+                        item {
+                            Text("Your files, all in one place.", style = MaterialTheme.typography.headlineSmall)
+                        }
+                        item {
+                            Card(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Private cloud storage", style = MaterialTheme.typography.titleMedium)
+                                    Text("Connect your Pinata account to upload encrypted files.")
+                                    Button(onClick = { selected = "My Drive" }) { Text("Open My Drive") }
+                                }
+                            }
+                        }
+                        item { Text("Quick access", style = MaterialTheme.typography.titleMedium) }
+                        item {
+                            Text("Documents  •  Images  •  Videos  •  Audio  •  Other files")
+                        }
+                        item {
+                            Text(
+                                "Files are encrypted on your device before being sent to Pinata Private IPFS.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
