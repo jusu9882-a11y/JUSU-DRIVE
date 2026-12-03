@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
@@ -23,6 +24,8 @@ class MainActivity : ComponentActivity() {
 private fun JusuDriveApp() {
     MaterialTheme {
         var selected by remember { mutableStateOf("Home") }
+        val context = LocalContext.current
+        val pinataStore = remember(context) { PinataCredentialStore(context.applicationContext) }
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -57,33 +60,43 @@ private fun JusuDriveApp() {
                         style = MaterialTheme.typography.headlineSmall
                     )
                 }
-                item {
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Cloud storage", style = MaterialTheme.typography.titleMedium)
-                            Text("Connect your account to see your storage usage.")
-                            LinearProgressIndicator(progress = { 0f }, modifier = Modifier.fillMaxWidth())
-                            Text("No account connected", style = MaterialTheme.typography.labelSmall)
+                if (selected == "Settings") {
+                    item { PinataConnectionScreen(pinataStore) }
+                    item {
+                        Text(
+                            "Direct mode: your own Pinata account connects straight to JUSU DRIVE. " +
+                                "No JUSU-hosted server is required.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    item {
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Cloud storage", style = MaterialTheme.typography.titleMedium)
+                                Text("Connect your Pinata account in Settings to enable cloud storage.")
+                                LinearProgressIndicator(progress = { 0f }, modifier = Modifier.fillMaxWidth())
+                                Text("Cloud files are not loaded yet", style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                     }
-                }
-                item {
-                    Text("Quick access", style = MaterialTheme.typography.titleMedium)
-                }
-                items(listOf("Documents", "Images", "Videos", "Audio", "Other files")) { name ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().padding(16.dp)) {
-                            Text(name, modifier = Modifier.weight(1f))
-                            Text("›")
+                    item { Text("Quick access", style = MaterialTheme.typography.titleMedium) }
+                    items(listOf("Documents", "Images", "Videos", "Audio", "Other files")) { name ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth().padding(16.dp)) {
+                                Text(name, modifier = Modifier.weight(1f))
+                                Text("›")
+                            }
                         }
                     }
-                }
-                item {
-                    Text(
-                        "Initial UI scaffold. Login, uploads, downloads and cloud listing are not connected yet.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    item {
+                        Text(
+                            "Cloud listing and encrypted file transfers are still under development.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
