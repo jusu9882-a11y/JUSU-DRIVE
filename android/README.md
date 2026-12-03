@@ -1,15 +1,15 @@
-# Android app
+# JUSU DRIVE Android app
 
-Open the `android/` directory in Android Studio with JDK 17.
+Open the android directory in Android Studio with JDK 17.
+
+## Direct Pinata setup
+1. Create a dedicated API key in your own Pinata account. Grant only the permissions needed for the features you use.
+2. In JUSU DRIVE Settings, enter the key and select **Verify and save securely**.
+3. The app verifies the key with Pinata's V3 Files API and encrypts it using Android Keystore before saving it locally.
+4. Do not share your key or use a main account key with broad permissions.
+
+## Security
+Android Keystore protects the encryption key from ordinary app-data extraction. It does not make a credential invulnerable on a rooted or compromised device. Revoke a lost device's key from Pinata.
 
 ## Current state
-Initial Compose application shell only. It does not yet authenticate, upload, download, or connect to Pinata.
-
-## Planned modules
-- Account authentication and session handling
-- Encrypted upload/download pipeline
-- Room metadata cache and WorkManager queue
-- Annex with Memory (opt-in Android DocumentsProvider)
-- File/folder management and offline availability
-
-Do not add Pinata credentials to this project.
+The app has a Compose shell and direct Pinata credential connection. Actual encrypted file upload/download, cloud listing UI, local metadata database, background sync, and Annex with Memory are not yet implemented. No hosted JUSU backend is required by the selected direct mode.
