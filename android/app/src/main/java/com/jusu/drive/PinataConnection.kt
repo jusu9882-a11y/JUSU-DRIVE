@@ -76,7 +76,7 @@ class PinataCredentialStore(context: Context) {
 /** Direct Pinata V3 API check. The token and response body are never logged or displayed. */
 object PinataApi {
     fun verify(token: String): Result<Unit> = runCatching {
-        val connection = (URL("https://api.pinata.cloud/v3/files/private?limit=1").openConnection()
+        val connection = (URL("https://api.pinata.cloud/v3/files/public?limit=1").openConnection()
             as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 15_000
