@@ -131,7 +131,7 @@ object PinataDriveApi {
                         out.writeBytes("Content-Disposition: form-data; name=\"$name\"\r\n\r\n")
                         out.write(value.toByteArray(Charsets.UTF_8)); out.writeBytes("\r\n")
                     }
-                    field("network", "private")
+                    field("network", "public")
                     field("name", remoteName)
                     field("cid_version", "v1")
                     out.writeBytes("--$boundary\r\n")
@@ -158,7 +158,7 @@ object PinataDriveApi {
     }
 
     fun listPrivateFiles(token: String): List<JSONObject> {
-        val response = request("GET", "$API_URL/files/private?limit=100", token)
+        val response = request("GET", $API_URL/files/public?limit=100, token)
         val files = JSONObject(response).getJSONObject("data").optJSONArray("files") ?: JSONArray()
         return (0 until files.length()).map { files.getJSONObject(it) }
     }
@@ -171,14 +171,12 @@ object PinataDriveApi {
         require(domain.isNotBlank() && !domain.contains("/") && !domain.contains("@")) {
             "Enter your Pinata dedicated gateway domain (example: example.mypinata.cloud)."
         }
-        val gatewayUrl = "https://" + domain + "/files/" + file.cid
-        val payload = JSONObject().apply {
-            put("url", gatewayUrl); put("expires", 180)
-            put("date", System.currentTimeMillis() / 1000); put("method", "GET")
+        val gatewayHost = if (domain.isBlank()) "gateway.pinata.cloud" else domain
+        require(!gatewayHost.contains("/") && !gatewayHost.contains("@")) { "Invalid gateway domain." }
+        val downloadUrl = "https://" + gatewayHost + "/ipfs/" + file.cid
+        val connection = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 20_000; readTimeout = 120_000
         }
-        val linkJson = request("POST", "$API_URL/files/private/download_link", token, payload.toString())
-        val signedUrl = JSONObject(linkJson).getString("data")
-        val connection = (URL(signedUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000; readTimeout = 120_000
         }
         try {
