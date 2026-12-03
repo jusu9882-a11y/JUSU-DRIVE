@@ -43,7 +43,7 @@ fun DriveFilesScreen(credentialStore: PinataCredentialStore, vault: DriveVault, 
             thread(name = "jusu-drive-download") {
                 val result = runCatching {
                     val token = credentialStore.read() ?: error("Connect Pinata in Settings first.")
-                    PinataDriveApi.downloadAndDecrypt(selected, token, gatewayDomain, vault, destination, context.contentResolver)
+                    PinataDriveApi.downloadAndDecrypt(selected, token, gatewayDomain, vault, destination, context.contentResolver, context.cacheDir)
                 }
                 mainHandler.post {
                     busy = false
